@@ -33,7 +33,7 @@ type JourneyTesterConfig struct {
 	timeout          optional.Optional[int]
 	configFile       string
 	sampleConfigFile string
-	resultDir           string
+	resultDir        string
 }
 
 func parseFlags() (*JourneyTesterConfig, error) {
@@ -52,6 +52,7 @@ func parseFlags() (*JourneyTesterConfig, error) {
 	output := flag.String("output", "full", "can be set to `minimal` for minimal output")
 	configFile := flag.String("config", "configs/journey_tester.yaml", "the journey tester config")
 	sampleConfigFile := flag.String("sample-config", "configs/journey_tester.sample.yaml", "the journey tester config")
+	resultDir := flag.String("result-dir", "target/journey_tester", "the directory where results will be put; it must already exist")
 
 	flag.Parse()
 
@@ -95,13 +96,20 @@ func parseFlags() (*JourneyTesterConfig, error) {
 	if skipGroups != nil && len(*skipGroups) > 0 {
 		fc.skipGroups = hashset.SetFromSlice(strings.Split(*skipGroups, ","))
 	}
+	if configFile != nil {
+		fc.configFile = *configFile
+	}
+	if sampleConfigFile != nil {
+		fc.sampleConfigFile = *sampleConfigFile
+	}
+	if resultDir != nil {
+		fc.resultDir = *resultDir
+	}
 	fc.printer = report.NewLogPrinter()
 	fc.loadPrinter = load_report.NewMinimalPrinter()
 	if *output == "minimal" {
 		fc.printer = report.NewMinimalPrinter()
 	}
-	fc.configFile = *configFile
-	fc.sampleConfigFile = *sampleConfigFile
 
 	if run != nil {
 		re, err := regexp.Compile(*run)
