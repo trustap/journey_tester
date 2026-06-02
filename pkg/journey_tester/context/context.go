@@ -119,7 +119,7 @@ func NewContext(
 	// sample.
 	for k, v := range values {
 		if _, ok := expValues[k]; !ok {
-			return nil, fmt.Errorf("local config contains unknown value '%s'", k)
+			return nil, fmt.Errorf("local config contains value that isn't defined in sample: '%s'", k)
 		}
 
 		if v == "" {
@@ -143,18 +143,18 @@ func NewContext(
 func readConfig(path string) (map[string]string, error) {
 	configYaml, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("couldn't read YAML config: %w", err)
+		return nil, fmt.Errorf("couldn't read YAML config '%s': %w", path, err)
 	}
 
 	nestedConfig := map[string]any{}
 	err = yaml.Unmarshal(configYaml, nestedConfig)
 	if err != nil {
-		return nil, fmt.Errorf("couldn't parse YAML config: %w", err)
+		return nil, fmt.Errorf("couldn't parse YAML config '%s': %w", path, err)
 	}
 
 	values, err := flattenMap(nestedConfig)
 	if err != nil {
-		return nil, fmt.Errorf("couldn't flatten YAML config: %w", err)
+		return nil, fmt.Errorf("couldn't flatten YAML config '%s': %w", path, err)
 	}
 
 	return values, nil
