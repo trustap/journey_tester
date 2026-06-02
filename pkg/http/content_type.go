@@ -4,4 +4,7 @@
 
 package http
 
-const ContentTypeApplicationXWwwFormURLencoded = "application/x-www-form-urlencoded"
+const (
+	ContentTypeApplicationXWWWFormURLencoded = "application/x-www-form-urlencoded"
+	ContentTypeApplicationJSON               = "application/json"
+)

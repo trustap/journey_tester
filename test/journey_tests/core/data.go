@@ -43,7 +43,7 @@ func CreateUser(emailVarName, passwordVarName string) journey_tester.StepFunc {
 				URL:    c.Conf.Get("api.host") + "/v1/users",
 				Method: "POST",
 				Headers: &map[string]string{
-					"Content-Type": journey_tester_http.ContentTypeApplicationXWwwFormURLencoded,
+					"Content-Type": journey_tester_http.ContentTypeApplicationXWWWFormURLencoded,
 				},
 				Form: &map[string]string{
 					// FIXME `c.Conf.Get()` has special
