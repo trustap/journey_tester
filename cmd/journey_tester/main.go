@@ -20,7 +20,13 @@ import (
 // This tool works by discovering the files to be tested in `test` and using
 // these to populate a `main.go` file, which is then executed.
 func main() {
-	exitCode, err := run()
+	r, err := parseFlags(os.Args[1:])
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+		os.Exit(1)
+	}
+
+	exitCode, err := run(r.config, r.args)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
 		os.Exit(1)
@@ -28,9 +34,66 @@ func main() {
 	os.Exit(exitCode)
 }
 
+func parseFlags(args []string) (*parseResults, error) {
+	mainFile := "target/run_journey_tests/main.go"
+	testDefnDir := "test"
+
+	remaining := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "-main-file":
+			i++
+			if i >= len(args) {
+				return nil, fmt.Errorf("no value was passed for '-main-file'")
+			}
+			mainFile = args[i]
+			continue
+		case "-tests-dir":
+			i++
+			if i >= len(args) {
+				return nil, fmt.Errorf("no value was passed for '-tests-dir'")
+			}
+			testDefnDir = args[i]
+			continue
+		}
+		arg := args[i]
+
+		_, v, ok := strings.Cut(arg, "-main-file=")
+		if ok {
+			mainFile = v
+			continue
+		}
+
+		_, v, ok = strings.Cut(arg, "-tests-dir=")
+		if ok {
+			testDefnDir = v
+			continue
+		}
+
+		remaining = append(remaining, arg)
+	}
+
+	r := &parseResults{
+		config: &config{
+			mainFile:    mainFile,
+			testDefnDir: testDefnDir,
+		},
+		args: remaining,
+	}
+	return r, nil
+}
+
+type parseResults struct {
+	config *config
+	args   []string
+}
+
+type config struct {
+	mainFile    string
+	testDefnDir string
+}
+
 const (
-	outputFile                = "target/run_journey_tests/main.go"
-	testDefnDir               = "test"
 	journeyTesterModule       = "github.com/trustap/journey_tester"
 	journeyDefnSignature      = "^func [^(]*() \\*journey_tester.Journey {$"
 	dataJourneysDefnSignature = "^var DataJourneys = "
@@ -38,26 +101,27 @@ const (
 	funcNamePat               = "func %() *journey_tester.Journey {"
 )
 
-func run() (int, error) {
+func run(config *config, args []string) (int, error) {
 	projectRepo, err := readModulePath()
 	if err != nil {
 		return 0, fmt.Errorf("couldn't read module path: %w", err)
 	}
 
-	dataJourneyPkgs, err := findDataJourneyDefnPkgs(testDefnDir)
+	dataJourneyPkgs, err := findDataJourneyDefnPkgs(config.testDefnDir)
 	if err != nil {
 		return 0, fmt.Errorf("couldn't find data journey definitions: %w", err)
 	}
 
+	testDefnDir := path.Join(projectRepo, config.testDefnDir)
 	dataJourneyCalls := ""
 	for _, pkg := range dataJourneyPkgs.AsSlice() {
-		importDefn := newImportDefnFromPkg(projectRepo, pkg)
+		importDefn := newImportDefnFromPkg(testDefnDir, pkg)
 		dataJourneyCalls += fmt.Sprintf("%s.DataJourneys,\n", importDefn.Alias)
 	}
 
 	importPkgs := dataJourneyPkgs
 
-	pkgFuncs, err := findJourneyDefnGroups(testDefnDir)
+	pkgFuncs, err := findJourneyDefnGroups(config.testDefnDir)
 	if err != nil {
 		return 0, fmt.Errorf("couldn't find journey definitions: %w", err)
 	}
@@ -66,27 +130,27 @@ func run() (int, error) {
 	for pkg, funcNames := range pkgFuncs {
 		importPkgs.Set(pkg)
 
-		importDefn := newImportDefnFromPkg(projectRepo, pkg)
+		importDefn := newImportDefnFromPkg(testDefnDir, pkg)
 		for _, funcName := range funcNames {
 			journeyCalls += fmt.Sprintf("%s.%s(),\n", importDefn.Alias, funcName)
 		}
 	}
 
-	beforeEachTestPkgs, err := findBeforeEachTestPkgs(testDefnDir)
+	beforeEachTestPkgs, err := findBeforeEachTestPkgs(config.testDefnDir)
 	if err != nil {
 		return 0, fmt.Errorf("couldn't find BeforeEachTest definitions: %w", err)
 	}
 
 	beforeEachTestCalls := ""
 	for _, pkg := range beforeEachTestPkgs.AsSlice() {
-		importDefn := newImportDefnFromPkg(projectRepo, pkg)
+		importDefn := newImportDefnFromPkg(testDefnDir, pkg)
 		importPkgs.Set(pkg)
 		beforeEachTestCalls += fmt.Sprintf("%s.BeforeEachTest,\n", importDefn.Alias)
 	}
 
 	imports := ""
 	for _, pkg := range importPkgs.AsSlice() {
-		importDefn := newImportDefnFromPkg(projectRepo, pkg)
+		importDefn := newImportDefnFromPkg(testDefnDir, pkg)
 		imports += fmt.Sprintf("%s \"%s\"\n", importDefn.Alias, importDefn.Path)
 	}
 
@@ -96,19 +160,19 @@ func run() (int, error) {
 		"JourneyCalls":        journeyCalls,
 		"BeforeEachTestCalls": beforeEachTestCalls,
 	}
-	err = executeTemplateToFile(outputFile, rawMainGoTemplate, templateParams)
+	err = executeTemplateToFile(config.mainFile, rawMainGoTemplate, templateParams)
 	if err != nil {
 		return 0, fmt.Errorf("couldn't execute template to file for `main.go`: %w", err)
 	}
 
-	gofmt := exec.Command("gofmt", "-w", "-s", outputFile)
+	gofmt := exec.Command("gofmt", "-w", "-s", config.mainFile)
 	output, err := gofmt.CombinedOutput()
 	if err != nil {
 		return 0, fmt.Errorf("couldn't format the output file: %w:\n> %s", err, output)
 	}
 
-	rootArgs := []string{"run", outputFile}
-	procState, err := runProcess("go", append(rootArgs, os.Args[1:]...))
+	rootArgs := []string{"run", config.mainFile}
+	procState, err := runProcess("go", append(rootArgs, args...))
 	if err != nil {
 		return 0, fmt.Errorf("couldn't run `go run`: %w", err)
 	}
@@ -128,9 +192,9 @@ func readModulePath() (string, error) {
 	return "", fmt.Errorf("couldn't find module declaration in go.mod")
 }
 
-func newImportDefnFromPkg(projectRepo, pkgRelativePath string) *ImportDefn {
+func newImportDefnFromPkg(testDefnDir, pkgRelativePath string) *ImportDefn {
 	return &ImportDefn{
-		Path:  path.Join(projectRepo, testDefnDir, pkgRelativePath),
+		Path:  path.Join(testDefnDir, pkgRelativePath),
 		Alias: pkgPathToAlias(pkgRelativePath),
 	}
 }
@@ -148,11 +212,6 @@ func withCreateFile(
 	filePath string,
 	f func(io.Writer) error,
 ) error {
-	dir := path.Dir(filePath)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return fmt.Errorf("couldn't create `%s`: %w", dir, err)
-	}
-
 	file, err := os.Create(filePath)
 	if err != nil {
 		return fmt.Errorf("couldn't create `main.go`: %w", err)

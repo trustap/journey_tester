@@ -33,6 +33,7 @@ type JourneyTesterConfig struct {
 	timeout          optional.Optional[int]
 	configFile       string
 	sampleConfigFile string
+	resultDir           string
 }
 
 func parseFlags() (*JourneyTesterConfig, error) {
