@@ -11,9 +11,9 @@ import (
 	"strings"
 
 	"4d63.com/optional"
+	"github.com/trustap/journey_tester/internal/load_report"
 	"github.com/trustap/journey_tester/internal/report"
 	"github.com/trustap/journey_tester/pkg/hashset"
-	"github.com/trustap/journey_tester/pkg/journey_tester/load_report"
 )
 
 type JourneyTesterConfig struct {

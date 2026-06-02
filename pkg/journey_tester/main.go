@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"4d63.com/optional"
+	"github.com/trustap/journey_tester/internal/load_report"
 	"github.com/trustap/journey_tester/internal/report"
 	"github.com/trustap/journey_tester/pkg/hashset"
 	journey_tester_context "github.com/trustap/journey_tester/pkg/journey_tester/context"
-	"github.com/trustap/journey_tester/pkg/journey_tester/load_report"
 )
 
 func Main(journeys *Journeys) (testResult, error) {
