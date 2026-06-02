@@ -72,7 +72,6 @@ COPY \
     /gomplate \
     /usr/local/bin/gomplate
 
-
 RUN \
     go install github.com/air-verse/air@v1.61.7 \
     && go install github.com/go-swagger/go-swagger/cmd/swagger@v0.33.1 \

@@ -2,7 +2,9 @@
 # Use of this source code is governed by an MIT
 # licence that can be found in the LICENCE file.
 
-tgt_name := 'journey_tester'
+org := 'trustap'
+proj := 'journey_tester'
+img := org / proj
 build_conf_dir := "configs/build"
 
 tgt_dir := 'target'
@@ -10,9 +12,10 @@ tgt_artfs_dir := tgt_dir / 'artfs'
 tgt_deps_dir := tgt_dir / 'deps'
 tgt_gen_dir := tgt_dir / 'gen'
 tgt_tmp_dir := tgt_dir / 'tmp'
+tgt_img_ctx_dir := tgt_tmp_dir / 'img_ctx'
 tgt_test_dir := tgt_tmp_dir / 'test'
 tgt_jrn_test_dir := tgt_test_dir / 'journey'
-tgt := tgt_artfs_dir / tgt_name
+tgt := tgt_artfs_dir / proj
 
 # We list the sub packages to be tested explicitly so we can skip the source
 # files that may be in `tgt_dir`.
@@ -155,3 +158,27 @@ fmt_go:
     gofumpt -w .
 
 # TODO Add recipes to interact with an active test environment.
+
+# Build the 'run' image for this project.
+build_run_img version='latest':
+    rm -rf '{{tgt_img_ctx_dir}}'
+    make \
+        '{{tgt}}' \
+        '{{tgt_img_ctx_dir}}'
+    # We copy the `test` directory in order to run a "warmup" journey test run
+    # that will download all dependencies and have `go` prepared to run the
+    # journeys more quickly during actual test runs. TODO Investigate if this
+    # can be optimised.
+    cp \
+        --recursive \
+        cmd \
+        pkg \
+        test \
+        go.* \
+        '{{tgt}}' \
+        '{{tgt_img_ctx_dir}}'
+    bash scripts/docker_rbuild.sh \
+        '{{img}}' \
+        '{{version}}' \
+        --file='run.Dockerfile' \
+        '{{tgt_img_ctx_dir}}'
