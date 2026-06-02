@@ -26,7 +26,7 @@ func Main(journeys *Journeys) (testResult, error) {
 	printer := fc.printer
 	c, err := journey_tester_context.NewContext(
 		fc.configFile,
-		"configs/journey_tester.sample.yaml",
+		fc.sampleConfigFile,
 		printer,
 	)
 	if err != nil {

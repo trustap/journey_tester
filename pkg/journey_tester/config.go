@@ -17,21 +17,22 @@ import (
 )
 
 type JourneyTesterConfig struct {
-	createData    bool
-	deleteData    bool
-	preDeleteData bool
-	skipTesting   bool
-	skipVerify    bool
-	loadTesting   bool
-	groups        hashset.Set[string]
-	skipGroups    hashset.Set[string]
-	manualGroups  hashset.Set[string]
-	run           *regexp.Regexp
-	numThreads    optional.Optional[int]
-	printer       report.Printer
-	loadPrinter   load_report.Printer
-	timeout       optional.Optional[int]
-	configFile    string
+	createData       bool
+	deleteData       bool
+	preDeleteData    bool
+	skipTesting      bool
+	skipVerify       bool
+	loadTesting      bool
+	groups           hashset.Set[string]
+	skipGroups       hashset.Set[string]
+	manualGroups     hashset.Set[string]
+	run              *regexp.Regexp
+	numThreads       optional.Optional[int]
+	printer          report.Printer
+	loadPrinter      load_report.Printer
+	timeout          optional.Optional[int]
+	configFile       string
+	sampleConfigFile string
 }
 
 func parseFlags() (*JourneyTesterConfig, error) {
@@ -49,6 +50,7 @@ func parseFlags() (*JourneyTesterConfig, error) {
 	skipVerify := flag.Bool("skip-verify", false, "skip verifying the data required")
 	output := flag.String("output", "full", "can be set to `minimal` for minimal output")
 	configFile := flag.String("config", "configs/journey_tester.yaml", "the journey tester config")
+	sampleConfigFile := flag.String("sample-config", "configs/journey_tester.sample.yaml", "the journey tester config")
 
 	flag.Parse()
 
@@ -98,6 +100,7 @@ func parseFlags() (*JourneyTesterConfig, error) {
 		fc.printer = report.NewMinimalPrinter()
 	}
 	fc.configFile = *configFile
+	fc.sampleConfigFile = *sampleConfigFile
 
 	if run != nil {
 		re, err := regexp.Compile(*run)
