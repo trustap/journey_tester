@@ -19,7 +19,7 @@ set -o errexit
 set -o pipefail
 set -o nounset
 
-proj_name="journey_tester"
+proj_name='journey_tester'
 
 # We run the build as the local user (`id --user` and `id --group`) by default
 # so that files will be created on the local filesystem with the correct

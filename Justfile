@@ -123,9 +123,10 @@ check_jrns env="mock" run_pattern=".*":
         if [ '{{env}}' = 'mock' ] ; then
             args='-skip-groups=live_test_env_only'
         fi
-        bash test/envs/scripts/run_journey_tests.sh \
-                '{{env}}' \
+        bash scripts/with_test_env.sh \
+                '{{org}}_{{proj}}_test' \
                 '{{tgt_jrn_test_dir}}' \
+                '{{env}}' \
                 -skip-groups=live_test_env_only \
                 -pre-delete \
                 -create \
@@ -134,8 +135,8 @@ check_jrns env="mock" run_pattern=".*":
             || if [ "$?" -eq 2 ] ; then
                 grep  \
                     --invert-match \
-                    db.trustap.local_1 \
-                    '{{tgt_jrn_test_dir}}/env/docker_compose_log.txt'
+                    db.example.local_1 \
+                    '{{tgt_jrn_test_dir}}/docker_compose_log.txt'
             fi
     elif [ '{{env}}' = 'local' ] ; then
         go run cmd/journey_tester/main.go \
@@ -157,7 +158,23 @@ fmt: fmt_go
 fmt_go:
     gofumpt -w .
 
-# TODO Add recipes to interact with an active test environment.
+# Open a shell in the given test environment.
+open_env env="mock":
+    #!/usr/bin/env sh
+    set -o errexit
+
+    rm -rf '{{tgt_jrn_test_dir}}'
+
+    if [ '{{env}}' = 'mock' -o '{{env}}' = 'live' ] ; then
+        bash scripts/with_test_env.sh \
+                '{{org}}_{{proj}}_test' \
+                '{{tgt_jrn_test_dir}}' \
+                '{{env}}' \
+                --dev
+    else
+        echo "'{{env}}' isn't a recognised environment" >&2
+        exit 1
+    fi
 
 # Build the 'run' image for this project.
 build_run_img version='latest':
