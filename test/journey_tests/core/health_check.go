@@ -6,8 +6,6 @@ package tests
 
 import (
 	"github.com/trustap/journey_tester/pkg/journey_tester"
-	journey_tester_context "github.com/trustap/journey_tester/pkg/journey_tester/context"
-	"github.com/trustap/journey_tester/pkg/journey_tester/runner"
 )
 
 func HealthCheck() *journey_tester.Journey {
@@ -19,13 +17,13 @@ func HealthCheck() *journey_tester.Journey {
 }
 
 func CheckHealth() journey_tester.StepFunc {
-	return func(c *journey_tester_context.Context) runner.Step {
-		return runner.StrictStepConfig{
-			Req: runner.Req{
+	return func(c *journey_tester.Context) journey_tester.Step {
+		return journey_tester.StrictStepConfig{
+			Req: journey_tester.Req{
 				URL:    c.Conf.Get("api.host") + "/heartbeat",
 				Method: "GET",
 			},
-			Resp: runner.StrictResp{
+			Resp: journey_tester.StrictResp{
 				Status: 204,
 			},
 		}

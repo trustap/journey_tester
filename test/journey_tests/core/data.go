@@ -5,10 +5,7 @@
 package tests
 
 import (
-	journey_tester_http "github.com/trustap/journey_tester/pkg/http"
 	"github.com/trustap/journey_tester/pkg/journey_tester"
-	journey_tester_context "github.com/trustap/journey_tester/pkg/journey_tester/context"
-	"github.com/trustap/journey_tester/pkg/journey_tester/runner"
 )
 
 var DataJourneys = &journey_tester.DataJourneys{
@@ -37,13 +34,13 @@ func CreateTestUser(
 }
 
 func CreateUser(emailVarName, passwordVarName string) journey_tester.StepFunc {
-	return func(c *journey_tester_context.Context) runner.Step {
-		return runner.StrictStepConfig{
-			Req: runner.Req{
+	return func(c *journey_tester.Context) journey_tester.Step {
+		return journey_tester.StrictStepConfig{
+			Req: journey_tester.Req{
 				URL:    c.Conf.Get("api.host") + "/v1/users",
 				Method: "POST",
 				Headers: &map[string]string{
-					"Content-Type": journey_tester_http.ContentTypeApplicationXWWWFormURLencoded,
+					"Content-Type": journey_tester.ContentTypeApplicationXWWWFormURLencoded,
 				},
 				Form: &map[string]string{
 					// FIXME `c.Conf.Get()` has special
@@ -53,14 +50,14 @@ func CreateUser(emailVarName, passwordVarName string) journey_tester.StepFunc {
 					"password": c.Conf.Get(passwordVarName),
 				},
 			},
-			Resp: runner.StrictResp{
+			Resp: journey_tester.StrictResp{
 				Status: 200,
 				Schema: &struct{}{},
 				Body: &map[string]any{
 					"id": nil,
 				},
 			},
-			Extracts: runner.Extracts{
+			Extracts: journey_tester.Extracts{
 				ObjectPaths: map[string][]string{
 					"test_seller_id": {"id"},
 				},

@@ -2,14 +2,14 @@
 // Use of this source code is governed by an MIT
 // licence that can be found in the LICENCE file.
 
-package runner
+package journey_tester
 
 import (
 	"fmt"
 	"strconv"
 )
 
-// Validate returns `nil` if all of the entries in exp are found in act, and the
+// `validate` returns `nil` if all of the entries in `exp` are found in `act`, and the
 // type and values match.
 func Validate(allowExtraProperties bool, expectedBody, jsonBody map[string]any) error {
 	return mapsMatch(allowExtraProperties, expectedBody, jsonBody)

@@ -2,7 +2,7 @@
 // Use of this source code is governed by an MIT
 // licence that can be found in the LICENCE file.
 
-package runner
+package journey_tester
 
 import (
 	"fmt"
@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"4d63.com/optional"
-	journey_tester_context "github.com/trustap/journey_tester/pkg/journey_tester/context"
 )
 
 type StringBodyStepConfig struct {
@@ -32,12 +31,11 @@ type StringBodyReq struct {
 }
 
 // FIXME Mostly duplicated from `newRequest`.
-func (config StringBodyStepConfig) NewRequest(c *journey_tester_context.Context) (*http.Request, error) {
+func (config StringBodyStepConfig) NewRequest(c *Context) (*http.Request, error) {
 	reqConfig := config.Req
 
 	body := strings.NewReader(reqConfig.Body)
 
-	var req *http.Request
 	if reqConfig.Form != nil {
 		form := url.Values{}
 		for k, v := range *reqConfig.Form {
@@ -100,6 +98,6 @@ func (config StringBodyStepConfig) ParseResponse(res *http.Response) (*ParsedRes
 	return parseResponse(resp, res, respConfig.AllowExtraProperties)
 }
 
-func (config StringBodyStepConfig) Extract(c *journey_tester_context.Context, parsedResp *ParsedResponse) error {
+func (config StringBodyStepConfig) Extract(c *Context, parsedResp *ParsedResponse) error {
 	return extract(config.Extracts, c, parsedResp)
 }

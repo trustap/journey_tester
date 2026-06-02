@@ -2,7 +2,7 @@
 // Use of this source code is governed by an MIT
 // licence that can be found in the LICENCE file.
 
-package context
+package journey_tester
 
 import (
 	"errors"
@@ -12,18 +12,18 @@ import (
 	"strings"
 	"time"
 
-	journey_tester_report "github.com/trustap/journey_tester/internal/report"
+	"github.com/trustap/journey_tester/internal/report"
 	"gopkg.in/yaml.v3"
 )
 
 type Context struct {
 	Conf     *Config
-	Extracts *Extracts
+	Extracts *ExtractionState
 }
 
 type Config struct {
 	values             map[string]string
-	printer            journey_tester_report.Printer
+	printer            report.Printer
 	testEmailNamespace string
 }
 
@@ -76,7 +76,7 @@ func (c *Config) createEmailAndPasswordConfigValues(key string) (string, bool) {
 	return "", false
 }
 
-func newConfig(values map[string]string, printer journey_tester_report.Printer, testEmailNamespace string) *Config {
+func newConfig(values map[string]string, printer report.Printer, testEmailNamespace string) *Config {
 	return &Config{
 		values:             values,
 		printer:            printer,
@@ -85,17 +85,16 @@ func newConfig(values map[string]string, printer journey_tester_report.Printer, 
 }
 
 func (c *Context) Copy() *Context {
-	newContext := &Context{
-		Extracts: CopyExt(c.Extracts),
+	return &Context{
+		Extracts: copyExtractionState(c.Extracts),
 		Conf:     c.Conf,
 	}
-	return newContext
 }
 
-func NewContext(
+func newContext(
 	configFile string,
 	sampleConfigFile string,
-	printer journey_tester_report.Printer,
+	printer report.Printer,
 ) (*Context, error) {
 	expValues, err := readConfig(sampleConfigFile)
 	if err != nil {
@@ -135,7 +134,7 @@ func NewContext(
 	}
 
 	return &Context{
-		Extracts: NewExtracts(),
+		Extracts: newExtractionState(),
 		Conf:     newConfig(values, printer, testEmailNamespace),
 	}, nil
 }

@@ -15,8 +15,6 @@ import (
 	"4d63.com/optional"
 	"github.com/trustap/journey_tester/internal/load_report"
 	"github.com/trustap/journey_tester/internal/report"
-	journey_tester_context "github.com/trustap/journey_tester/pkg/journey_tester/context"
-	"github.com/trustap/journey_tester/pkg/journey_tester/runner"
 )
 
 func New(desc string, groups ...string) *Journey {
@@ -25,7 +23,7 @@ func New(desc string, groups ...string) *Journey {
 
 type Journey struct {
 	Desc     string
-	Steps    []*Step
+	Steps    []*StepDefn
 	Groups   []string
 	FilePath string
 	Parallel bool
@@ -41,7 +39,7 @@ func newJourney(desc string, parallel bool, groups ...string) *Journey {
 	}
 	return &Journey{
 		Desc:     desc,
-		Steps:    []*Step{},
+		Steps:    []*StepDefn{},
 		Groups:   groups,
 		FilePath: filepath,
 		Parallel: parallel,
@@ -53,7 +51,7 @@ func NewNonParallel(desc string, groups ...string) *Journey {
 }
 
 func (j *Journey) AddStep(desc string, conf StepFunc) {
-	j.Steps = append(j.Steps, &Step{
+	j.Steps = append(j.Steps, &StepDefn{
 		Type: StepTypeRequest,
 		Desc: desc,
 		Conf: conf,
@@ -61,7 +59,7 @@ func (j *Journey) AddStep(desc string, conf StepFunc) {
 }
 
 func (j *Journey) AddCleanupStep(desc string, conf StepFunc) {
-	j.Steps = append(j.Steps, &Step{
+	j.Steps = append(j.Steps, &StepDefn{
 		Type:          StepTypeRequest,
 		Desc:          desc,
 		Conf:          conf,
@@ -70,7 +68,7 @@ func (j *Journey) AddCleanupStep(desc string, conf StepFunc) {
 }
 
 func (j *Journey) AddPolledStep(desc string, timeout string, conf StepFunc) {
-	j.Steps = append(j.Steps, &Step{
+	j.Steps = append(j.Steps, &StepDefn{
 		Type:            StepTypeRequest,
 		Desc:            desc,
 		Conf:            conf,
@@ -79,14 +77,14 @@ func (j *Journey) AddPolledStep(desc string, timeout string, conf StepFunc) {
 }
 
 func (j *Journey) AddWaitStep(desc string, duration time.Duration) {
-	j.Steps = append(j.Steps, &Step{
+	j.Steps = append(j.Steps, &StepDefn{
 		Type:     StepTypeWait,
 		Desc:     desc,
 		WaitTime: &duration,
 	})
 }
 
-func runJourney(p report.Printer, setupSteps []*Step, c *journey_tester_context.Context, j *Journey) (*report.JourneyLog, error) {
+func runJourney(p report.Printer, setupSteps []*StepDefn, c *Context, j *Journey) (*report.JourneyLog, error) {
 	p.PrintJourneyStart(j.Desc)
 	jl := report.NewJourneyLog(p, j.Desc, j.FilePath)
 
@@ -121,14 +119,14 @@ func runJourney(p report.Printer, setupSteps []*Step, c *journey_tester_context.
 			if journeyFailed && !step.IsCleanUpStep {
 				jl.LogSkippedStep(step.Desc)
 			} else {
-				var call *runner.APICall
+				var apiCall *APICall
 				var err error
 
 				started := time.Now()
 				if step.PollTimeoutConf.IsPresent() {
-					call, err = callAPIUntilCallSucceeds(p, client, c, conf, c.Conf.GetDuration(step.PollTimeoutConf.ElseZero()))
+					apiCall, err = callAPIUntilCallSucceeds(p, client, c, conf, c.Conf.GetDuration(step.PollTimeoutConf.ElseZero()))
 				} else {
-					call, err = runner.CallAPI(client, c, conf)
+					apiCall, err = callAPI(client, c, conf)
 				}
 				ended := time.Now()
 				duration := ended.Sub(started)
@@ -139,7 +137,7 @@ func runJourney(p report.Printer, setupSteps []*Step, c *journey_tester_context.
 					DurationS:  round(float64(duration.Milliseconds()), 3, 1),
 					DurationMs: round(float64(duration.Microseconds()), 3, 1),
 				}
-				jl.LogStepWithTiming(step.Desc, toReporterCall(call), timing, err)
+				jl.LogStepWithTiming(step.Desc, toReporterCall(apiCall), timing, err)
 				if err != nil {
 					journeyFailed = true
 				}
@@ -162,16 +160,16 @@ func round(n float64, decPlaces, keep int) float64 {
 func callAPIUntilCallSucceeds(
 	p report.Printer,
 	client *http.Client,
-	c *journey_tester_context.Context,
-	step runner.Step,
+	c *Context,
+	step Step,
 	timeout time.Duration,
-) (*runner.APICall, error) {
+) (*APICall, error) {
 	p.PrintStepMsg("pre-step: polling until call succeeds")
 
 	end := time.Now().Add(timeout)
 	for {
 		p.PrintStepMsg("\tchecking...")
-		apiCall, err := runner.CallAPI(client, c, step)
+		apiCall, err := callAPI(client, c, step)
 		if err == nil {
 			p.PrintStepMsg("\tdone: call succeed")
 			return apiCall, nil
@@ -187,16 +185,16 @@ func callAPIUntilCallSucceeds(
 
 func loadCallAPIUntilCallSucceeds(
 	client *http.Client,
-	c *journey_tester_context.Context,
-	step runner.Step,
+	c *Context,
+	step Step,
 	timeout time.Duration,
-) (*runner.APICall, error) {
+) (*APICall, error) {
 	end := time.Now().Add(timeout)
-	var apiCall *runner.APICall
+	var apiCall *APICall
 	var err error
 	for time.Now().Before(end) {
 		time.Sleep(time.Second)
-		apiCall, err = runner.CallAPI(client, c, step)
+		apiCall, err = callAPI(client, c, step)
 		if err == nil {
 			return apiCall, nil
 		}
@@ -208,7 +206,7 @@ func loadCallAPIUntilCallSucceeds(
 // doesn't exist. In this failure case we normally return an error, however,
 // this makes the test config quite verbose. To work around this, we panic and
 // recover instead.
-func getConfig(step *Step, c *journey_tester_context.Context) (conf runner.Step, err error) {
+func getConfig(step *StepDefn, c *Context) (conf Step, err error) {
 	defer func() {
 		rec := recover()
 		if rec != nil {
@@ -219,7 +217,7 @@ func getConfig(step *Step, c *journey_tester_context.Context) (conf runner.Step,
 	return conf, err
 }
 
-func getTimeout(timeout string, c *journey_tester_context.Context) (to time.Duration, err error) {
+func getTimeout(timeout string, c *Context) (to time.Duration, err error) {
 	defer func() {
 		rec := recover()
 		if rec != nil {
@@ -231,21 +229,21 @@ func getTimeout(timeout string, c *journey_tester_context.Context) (to time.Dura
 	return to, err
 }
 
-func toReporterCall(runnerCall *runner.APICall) *report.APICall {
+func toReporterCall(apiCall *APICall) *report.APICall {
 	var call *report.APICall
-	if runnerCall != nil {
+	if apiCall != nil {
 		call = &report.APICall{
-			Request:  runnerCall.Request,
-			Response: runnerCall.Response,
+			Request:  apiCall.Request,
+			Response: apiCall.Response,
 		}
 	}
 	return call
 }
 
-func toLoadReporterCall(runnerCall *runner.APICall) *load_report.APICall {
+func toLoadReporterCall(apiCall *APICall) *load_report.APICall {
 	call := &load_report.APICall{
-		Request:  runnerCall.Request,
-		Response: runnerCall.Response,
+		Request:  apiCall.Request,
+		Response: apiCall.Response,
 	}
 	return call
 }
@@ -256,8 +254,8 @@ func toLoadReporterCall(runnerCall *runner.APICall) *load_report.APICall {
 // for a step that were skipped/wait.
 func runSteps(
 	lp load_report.Printer,
-	c *journey_tester_context.Context,
-	steps []*Step,
+	c *Context,
+	steps []*StepDefn,
 	j *Journey,
 ) (*load_report.LoadJourneyLog, error) {
 	jl := load_report.NewJourneyLog(lp, j.Desc, j.FilePath)
@@ -306,32 +304,32 @@ func runSteps(
 			}
 
 			if step.PollTimeoutConf.IsPresent() {
-				var call *runner.APICall
+				var apiCall *APICall
 				var err error
 				to, err := getTimeout(step.PollTimeoutConf.ElseZero(), c)
 				if err != nil {
 					jl.LogStep(step.Desc, duration, nil, err)
 					journeyFailed = true
 				}
-				call, err = loadCallAPIUntilCallSucceeds(client, c, conf, to)
+				apiCall, err = loadCallAPIUntilCallSucceeds(client, c, conf, to)
 				if err != nil {
 					journeyFailed = true
 				}
 
 				var reportCall *load_report.APICall
-				if call != nil {
-					reportCall = toLoadReporterCall(call)
+				if apiCall != nil {
+					reportCall = toLoadReporterCall(apiCall)
 				}
 
 				jl.LogStep(step.Desc, duration, reportCall, err)
 			} else {
 				stepStarted := time.Now()
-				call, err := runner.CallAPI(client, c, conf)
+				apiCall, err := callAPI(client, c, conf)
 				duration := time.Since(stepStarted)
 
 				var reportCall *load_report.APICall
-				if call != nil {
-					reportCall = toLoadReporterCall(call)
+				if apiCall != nil {
+					reportCall = toLoadReporterCall(apiCall)
 				}
 
 				jl.LogStep(step.Desc, duration, reportCall, err)

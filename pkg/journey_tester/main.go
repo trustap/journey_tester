@@ -14,7 +14,6 @@ import (
 	"github.com/trustap/journey_tester/internal/load_report"
 	"github.com/trustap/journey_tester/internal/report"
 	"github.com/trustap/journey_tester/pkg/hashset"
-	journey_tester_context "github.com/trustap/journey_tester/pkg/journey_tester/context"
 )
 
 func Main(journeys *Journeys) (testResult, error) {
@@ -24,7 +23,7 @@ func Main(journeys *Journeys) (testResult, error) {
 	}
 
 	printer := fc.printer
-	c, err := journey_tester_context.NewContext(
+	c, err := newContext(
 		fc.configFile,
 		fc.sampleConfigFile,
 		printer,
@@ -71,7 +70,7 @@ func Main(journeys *Journeys) (testResult, error) {
 type Journeys struct {
 	DataJourneys   *DataJourneys
 	TestJourneys   []*Journey
-	BeforeEachTest []*Step
+	BeforeEachTest []*StepDefn
 }
 
 type DataJourneys struct {
@@ -90,7 +89,7 @@ type DataJourneys struct {
 func runPhases(
 	r *report.Reporter,
 	lr *load_report.LoadReporter,
-	c *journey_tester_context.Context,
+	c *Context,
 	fc *JourneyTesterConfig,
 	journeys *Journeys,
 	jt *journeyTester,
@@ -157,7 +156,7 @@ func runPhases(
 			jls, err := jt.runJourneysInSequence(
 				c,
 				true,
-				[]*Step{},
+				[]*StepDefn{},
 				journeys.DataJourneys.Load,
 			)
 			if err != nil {
@@ -207,7 +206,7 @@ func runPhases(
 				numThreads = optional.Of(n)
 			}
 
-			jls, errs := jt.runJourneys(c, []*Step{}, numThreads, phase.js)
+			jls, errs := jt.runJourneys(c, []*StepDefn{}, numThreads, phase.js)
 			if len(errs) > 0 {
 				return TestResultFail, fmt.Errorf("couldn't run journeys: %v", errs)
 			}
@@ -250,8 +249,8 @@ type journeyTester struct {
 }
 
 func (jt *journeyTester) runJourneys(
-	c *journey_tester_context.Context,
-	setupSteps []*Step,
+	c *Context,
+	setupSteps []*StepDefn,
 	numThreads optional.Optional[int],
 	js []*Journey,
 ) ([]*report.JourneyLog, []error) {
@@ -279,9 +278,9 @@ func (jt *journeyTester) runJourneys(
 }
 
 func (jt *journeyTester) runJourneysInSequence(
-	ctx *journey_tester_context.Context,
+	ctx *Context,
 	reuseContext bool,
-	setupSteps []*Step,
+	setupSteps []*StepDefn,
 	js []*Journey,
 ) ([]*report.JourneyLog, error) {
 	jls := []*report.JourneyLog{}
@@ -303,9 +302,9 @@ func (jt *journeyTester) runJourneysInSequence(
 }
 
 func (jt *journeyTester) runJourneysInParallel(
-	ctx *journey_tester_context.Context,
+	ctx *Context,
 	optionalNumThreads optional.Optional[int],
-	setupSteps []*Step,
+	setupSteps []*StepDefn,
 	js []*Journey,
 ) ([]*report.JourneyLog, []error) {
 	var jls []*report.JourneyLog
@@ -389,8 +388,8 @@ func filterJourneys(js []*Journey, config *JourneyTesterConfig) []*Journey {
 // and no logs/errors will be generated for cancelled
 // journeys.
 func (jt *journeyTester) runJourneyInParallel(
-	ctx *journey_tester_context.Context,
-	setupSteps []*Step,
+	ctx *Context,
+	setupSteps []*StepDefn,
 	journey *Journey,
 	numParallelActiveUsers int,
 	timeout int,

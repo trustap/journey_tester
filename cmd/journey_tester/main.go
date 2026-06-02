@@ -472,7 +472,7 @@ var journeys = &journey_tester.Journeys{
 		{{.JourneyCalls}}
 	},
 
-	BeforeEachTest: concatBeforeEachTestSteps([][]*journey_tester.Step{
+	BeforeEachTest: concatBeforeEachTestSteps([][]*journey_tester.StepDefn{
 		{{.BeforeEachTestCalls}}
 	}),
 }
@@ -498,8 +498,8 @@ func concatDataJourneys(djs []*journey_tester.DataJourneys) *journey_tester.Data
 	}
 }
 
-func concatBeforeEachTestSteps(stepSlices [][]*journey_tester.Step) []*journey_tester.Step {
-	result := []*journey_tester.Step{}
+func concatBeforeEachTestSteps(stepSlices [][]*journey_tester.StepDefn) []*journey_tester.StepDefn {
+	result := []*journey_tester.StepDefn{}
 	for _, steps := range stepSlices {
 		result = append(result, steps...)
 	}
