@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	journey_tester_report "github.com/trustap/journey_tester/pkg/journey_tester/report"
+	journey_tester_report "github.com/trustap/journey_tester/internal/report"
 	"gopkg.in/yaml.v3"
 )
 

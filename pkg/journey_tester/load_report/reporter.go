@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"4d63.com/optional"
-	journey_tester_report "github.com/trustap/journey_tester/pkg/journey_tester/report"
+	journey_tester_report "github.com/trustap/journey_tester/internal/report"
 )
 
 func New(printer Printer, numberOfParallelActiveUsers, timeout int) *LoadReporter {
