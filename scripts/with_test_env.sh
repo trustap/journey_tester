@@ -135,6 +135,7 @@ main() {
                 $docker_flags \
                 go run cmd/journey_tester/main.go \
                     -config="$tgt_confs_dir/journey_tester.yaml" \
+                    -main-file="$tgt_dir/journey_tester.go" \
                     -output=minimal \
                     "$@"
     fi
