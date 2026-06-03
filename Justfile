@@ -189,6 +189,7 @@ build_run_img version='latest':
     cp \
         --recursive \
         cmd \
+        internal \
         pkg \
         test \
         go.* \

@@ -45,6 +45,8 @@ main() {
         esac
     done
 
+    just build_run_img
+
     tgt_confs_dir="$tgt_dir/confs"
     mkdir --parents "$tgt_confs_dir"
 
@@ -120,6 +122,9 @@ main() {
         > "$tgt_dir/docker_compose_log.txt" \
         &
 
+    report_dir="$tgt_dir/report"
+    mkdir "$report_dir"
+
     if [ $dev -eq 1 ] ; then
         time \
             bash scripts/with_build_env.sh \
@@ -129,13 +134,24 @@ main() {
                 $docker_flags \
                 bash
     else
+        echo "Running tests..."
+        host_proj_dir="$(bash scripts/docker_hostpath.sh "$(pwd)")"
+
         time \
-            bash scripts/with_build_env.sh \
-                --docker-flag "--network=${compose_proj_name}_default" \
+            docker run \
                 $docker_flags \
-                go run cmd/journey_tester/main.go \
-                    -config="$tgt_confs_dir/journey_tester.yaml" \
+                --rm \
+                --init \
+                --user="$(id -u)":"$(id -g)" \
+                --network=${compose_proj_name}_default \
+                --volume="$host_proj_dir/target:/go/src/test/target" \
+                --volume="$host_proj_dir/test/journey_tests:/go/src/test/test/journey_tests" \
+                trustap/journey_tester:latest \
                     -main-file="$tgt_dir/journey_tester.go" \
+                    -tests-dir="test/journey_tests" \
+                    -sample-config="test/journey_tests/journey_tester.sample.yaml" \
+                    -config="$tgt_confs_dir/journey_tester.yaml" \
+                    -result-dir="$report_dir" \
                     -output=minimal \
                     "$@"
     fi
