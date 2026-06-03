@@ -13,12 +13,13 @@ import (
 	"time"
 
 	"github.com/trustap/journey_tester/internal/report"
+	"github.com/trustap/journey_tester/internal/state"
 	"gopkg.in/yaml.v3"
 )
 
 type Context struct {
 	Conf     *Config
-	Extracts *ExtractionState
+	Extracts *state.ExtractionState
 }
 
 type Config struct {
@@ -86,7 +87,7 @@ func newConfig(values map[string]string, printer report.Printer, testEmailNamesp
 
 func (c *Context) Copy() *Context {
 	return &Context{
-		Extracts: copyExtractionState(c.Extracts),
+		Extracts: state.CopyExtractionState(c.Extracts),
 		Conf:     c.Conf,
 	}
 }
@@ -134,7 +135,7 @@ func newContext(
 	}
 
 	return &Context{
-		Extracts: newExtractionState(),
+		Extracts: state.NewExtractionState(),
 		Conf:     newConfig(values, printer, testEmailNamespace),
 	}, nil
 }

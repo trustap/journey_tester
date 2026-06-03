@@ -2,7 +2,7 @@
 // Use of this source code is governed by an MIT
 // licence that can be found in the LICENCE file.
 
-package journey
+package state
 
 import (
 	"fmt"
@@ -15,14 +15,14 @@ type ExtractionState struct {
 	values map[string]string
 }
 
-func newExtractionState() *ExtractionState {
+func NewExtractionState() *ExtractionState {
 	return &ExtractionState{
 		values: map[string]string{},
 	}
 }
 
-func copyExtractionState(original *ExtractionState) *ExtractionState {
-	newExt := newExtractionState()
+func CopyExtractionState(original *ExtractionState) *ExtractionState {
+	newExt := NewExtractionState()
 	for k, v := range original.values {
 		newExt.values[k] = v
 	}
