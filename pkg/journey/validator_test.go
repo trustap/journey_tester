@@ -2,12 +2,12 @@
 // Use of this source code is governed by an MIT
 // licence that can be found in the LICENCE file.
 
-package runner_test
+package journey_test
 
 import (
 	"testing"
 
-	"github.com/trustap/journey_tester/pkg/journey_tester/runner"
+	"github.com/trustap/journey_tester/pkg/journey"
 )
 
 func TestValidateBasic(t *testing.T) {
@@ -17,9 +17,9 @@ func TestValidateBasic(t *testing.T) {
 	exp := map[string]any{
 		"status": "foo",
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err != nil {
-		t.Errorf("validate failed: %v", err)
+		t.Errorf("Validate failed: %v", err)
 	}
 }
 
@@ -28,9 +28,9 @@ func TestValidateEmptyExp(t *testing.T) {
 		"status": "foo",
 	}
 	exp := map[string]any{}
-	err := runner.Validate(true, exp, act)
+	err := journey.Validate(true, exp, act)
 	if err != nil {
-		t.Errorf("validate failed: %v", err)
+		t.Errorf("Validate failed: %v", err)
 	}
 }
 
@@ -41,9 +41,9 @@ func TestValidateWrongFieldName(t *testing.T) {
 	exp := map[string]any{
 		"state": "foo",
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err == nil {
-		t.Errorf("validate should have failed but didn't")
+		t.Errorf("Validate should have failed but didn't")
 	}
 }
 
@@ -54,9 +54,9 @@ func TestValidateWrongFieldType(t *testing.T) {
 	exp := map[string]any{
 		"status": 4,
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err == nil {
-		t.Errorf("validate should have failed but didn't")
+		t.Errorf("Validate should have failed but didn't")
 	}
 }
 
@@ -65,9 +65,9 @@ func TestValidateMissingSchemaField(t *testing.T) {
 	exp := map[string]any{
 		"status": "4",
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err == nil {
-		t.Errorf("validate should have failed but didn't")
+		t.Errorf("Validate should have failed but didn't")
 	}
 }
 
@@ -78,9 +78,9 @@ func TestValidateWrongValue(t *testing.T) {
 	exp := map[string]any{
 		"status": "bar",
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err == nil {
-		t.Errorf("validate should have failed but didn't")
+		t.Errorf("Validate should have failed but didn't")
 	}
 }
 
@@ -95,9 +95,9 @@ func TestValidateAllPrimitiveJSONTypes(t *testing.T) {
 		"id":      3,
 		"ishappy": true,
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err != nil {
-		t.Errorf("validate failed: %v", err)
+		t.Errorf("Validate failed: %v", err)
 	}
 }
 
@@ -112,9 +112,9 @@ func TestValidateAllPrimitiveJSONTypesWrongValueFails(t *testing.T) {
 		"id":      4,
 		"ishappy": true,
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err == nil {
-		t.Errorf("validate should have failed but didn't")
+		t.Errorf("Validate should have failed but didn't")
 	}
 }
 
@@ -133,9 +133,9 @@ func TestValidateNestedSuccess(t *testing.T) {
 			"inner":   "part",
 		},
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err != nil {
-		t.Errorf("validate failed: %v", err)
+		t.Errorf("Validate failed: %v", err)
 	}
 }
 
@@ -154,9 +154,9 @@ func TestValidateNestedFailureValue(t *testing.T) {
 			"inner":   "bit",
 		},
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err == nil {
-		t.Errorf("validate should have failed but didn't")
+		t.Errorf("Validate should have failed but didn't")
 	}
 }
 
@@ -174,9 +174,9 @@ func TestValidateNestedFailureMissing(t *testing.T) {
 			"inner":   "bit",
 		},
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err == nil {
-		t.Errorf("validate should have failed but didn't")
+		t.Errorf("Validate should have failed but didn't")
 	}
 }
 
@@ -194,9 +194,9 @@ func TestValidateNestedSuccessExtra(t *testing.T) {
 			"current": "new",
 		},
 	}
-	err := runner.Validate(true, exp, act)
+	err := journey.Validate(true, exp, act)
 	if err != nil {
-		t.Errorf("validate failed: %v", err)
+		t.Errorf("Validate failed: %v", err)
 	}
 }
 
@@ -210,9 +210,9 @@ func TestValidateNestedFailureMissingMap(t *testing.T) {
 			"current": "new",
 		},
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err == nil {
-		t.Errorf("validate should have failed but didn't")
+		t.Errorf("Validate should have failed but didn't")
 	}
 }
 
@@ -223,9 +223,9 @@ func TestValidateFloatJSONKind(t *testing.T) {
 	exp := map[string]any{
 		"status": 4,
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err != nil {
-		t.Errorf("validate failed: %v", err)
+		t.Errorf("Validate failed: %v", err)
 	}
 }
 
@@ -236,8 +236,8 @@ func TestValidateExpectFloat(t *testing.T) {
 	exp := map[string]any{
 		"status": 4.0,
 	}
-	err := runner.Validate(false, exp, act)
+	err := journey.Validate(false, exp, act)
 	if err != nil {
-		t.Errorf("validate failed: %v", err)
+		t.Errorf("Validate failed: %v", err)
 	}
 }

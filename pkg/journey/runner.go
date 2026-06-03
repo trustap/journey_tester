@@ -2,7 +2,7 @@
 // Use of this source code is governed by an MIT
 // licence that can be found in the LICENCE file.
 
-package runner
+package journey
 
 import (
 	"bytes"
@@ -20,15 +20,22 @@ import (
 
 	"4d63.com/optional"
 	"github.com/gofrs/uuid"
-	journey_tester_context "github.com/trustap/journey_tester/pkg/journey_tester/context"
+	"github.com/trustap/journey_tester/internal/state"
 )
 
-type APICall struct {
-	Request  optional.Optional[string]
-	Response optional.Optional[string]
+type Step interface {
+	NewRequest(c *Context) (*http.Request, error)
+	ParseResponse(res *http.Response) (*ParsedResponse, error)
+	Extract(c *Context, parsedResponse *ParsedResponse) error
 }
 
-func CallAPI(client *http.Client, c *journey_tester_context.Context, step Step) (*APICall, error) {
+type ParsedResponse struct {
+	JSONBody      *map[string]any
+	ArrayJSONBody *[]any
+	RawBody       []byte
+}
+
+func callAPI(client *http.Client, c *Context, step Step) (*state.APICall, error) {
 	resp, call, err := makeRequest(client, c, step)
 	if err != nil {
 		return call, fmt.Errorf("error making request to api: %w", err)
@@ -46,9 +53,9 @@ func CallAPI(client *http.Client, c *journey_tester_context.Context, step Step) 
 	return call, nil
 }
 
-func makeRequest(client *http.Client, c *journey_tester_context.Context, step Step) (*http.Response, *APICall, error) {
+func makeRequest(client *http.Client, c *Context, step Step) (*http.Response, *state.APICall, error) {
 	var res *http.Response
-	call := &APICall{}
+	call := &state.APICall{}
 
 	req, err := step.NewRequest(c)
 	if err != nil {
@@ -73,10 +80,6 @@ func makeRequest(client *http.Client, c *journey_tester_context.Context, step St
 	call.Response = optional.Of(string(resDump))
 
 	return res, call, nil
-}
-
-func (config StepConfig) NewRequest(c *journey_tester_context.Context) (*http.Request, error) {
-	return newRequest(config.Req)
 }
 
 func newRequest(reqConfig Req) (*http.Request, error) {
@@ -176,10 +179,6 @@ func newRequestID() string {
 	return id.String()
 }
 
-func (config StepConfig) ParseResponse(res *http.Response) (*ParsedResponse, error) {
-	return parseResponse(config.Resp, res, true)
-}
-
 func parseResponse(respConfig Resp, res *http.Response, allowExtraProperties bool) (*ParsedResponse, error) {
 	if respConfig.Status != 0 && res.StatusCode != respConfig.Status {
 		return nil, fmt.Errorf("response status doesn't match, expected: %v, actual: %v", respConfig.Status, res.Status)
@@ -248,11 +247,7 @@ func parseResponse(respConfig Resp, res *http.Response, allowExtraProperties boo
 	return parsedResp, nil
 }
 
-func (config StepConfig) Extract(c *journey_tester_context.Context, parsedResp *ParsedResponse) error {
-	return extract(config.Extracts, c, parsedResp)
-}
-
-func extract(extractsConfig Extracts, c *journey_tester_context.Context, parsedResp *ParsedResponse) error {
+func extract(extractsConfig Extracts, c *Context, parsedResp *ParsedResponse) error {
 	for key, path := range extractsConfig.ObjectPaths {
 		var data any
 		if parsedResp.JSONBody != nil {
@@ -267,8 +262,8 @@ func extract(extractsConfig Extracts, c *journey_tester_context.Context, parsedR
 		}
 		c.Extracts.Set(key, val)
 	}
-	for key, extract := range extractsConfig.Extractors {
-		v, err := extract(parsedResp.RawBody)
+	for key, extractFn := range extractsConfig.Extractors {
+		v, err := extractFn(parsedResp.RawBody)
 		if err != nil {
 			msg := "failed to extract value for '%s' using custom function: %v"
 			return fmt.Errorf(msg, key, err)
@@ -276,16 +271,4 @@ func extract(extractsConfig Extracts, c *journey_tester_context.Context, parsedR
 		c.Extracts.Set(key, v)
 	}
 	return nil
-}
-
-type Step interface {
-	NewRequest(c *journey_tester_context.Context) (*http.Request, error)
-	ParseResponse(res *http.Response) (*ParsedResponse, error)
-	Extract(c *journey_tester_context.Context, parsedResponse *ParsedResponse) error
-}
-
-type ParsedResponse struct {
-	JSONBody      *map[string]any
-	ArrayJSONBody *[]any
-	RawBody       []byte
 }

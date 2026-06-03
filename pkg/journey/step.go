@@ -2,28 +2,26 @@
 // Use of this source code is governed by an MIT
 // licence that can be found in the LICENCE file.
 
-package journey_tester
+package journey
 
 import (
 	"time"
 
 	"4d63.com/optional"
-	journey_tester_context "github.com/trustap/journey_tester/pkg/journey_tester/context"
-	"github.com/trustap/journey_tester/pkg/journey_tester/runner"
 )
 
-func NewStep(desc string, conf StepFunc) *Step {
-	return &Step{
+func NewStep(desc string, conf StepFunc) *StepDefn {
+	return &StepDefn{
 		Type: StepTypeRequest,
 		Desc: desc,
 		Conf: conf,
 	}
 }
 
-type Step struct {
+type StepDefn struct {
 	Type            StepType
 	Desc            string
-	Conf            func(c *journey_tester_context.Context) runner.Step
+	Conf            StepFunc
 	IsCleanUpStep   bool
 	PollTimeoutConf optional.Optional[string]
 	WaitTime        *time.Duration
@@ -36,4 +34,4 @@ const (
 	StepTypeRequest StepType = "request_step"
 )
 
-type StepFunc func(c *journey_tester_context.Context) runner.Step
+type StepFunc func(c *Context) Step

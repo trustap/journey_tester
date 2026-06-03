@@ -2,7 +2,7 @@
 // Use of this source code is governed by an MIT
 // licence that can be found in the LICENCE file.
 
-package journey_tester
+package config
 
 import (
 	"flag"
@@ -11,32 +11,32 @@ import (
 	"strings"
 
 	"4d63.com/optional"
+	"github.com/trustap/journey_tester/internal/load_report"
+	"github.com/trustap/journey_tester/internal/report"
 	"github.com/trustap/journey_tester/pkg/hashset"
-	"github.com/trustap/journey_tester/pkg/journey_tester/load_report"
-	"github.com/trustap/journey_tester/pkg/journey_tester/report"
 )
 
 type JourneyTesterConfig struct {
-	createData       bool
-	deleteData       bool
-	preDeleteData    bool
-	skipTesting      bool
-	skipVerify       bool
-	loadTesting      bool
-	groups           hashset.Set[string]
-	skipGroups       hashset.Set[string]
-	manualGroups     hashset.Set[string]
-	run              *regexp.Regexp
-	numThreads       optional.Optional[int]
-	printer          report.Printer
-	loadPrinter      load_report.Printer
-	timeout          optional.Optional[int]
-	configFile       string
-	sampleConfigFile string
-	resultDir        string
+	CreateData       bool
+	DeleteData       bool
+	PreDeleteData    bool
+	SkipTesting      bool
+	SkipVerify       bool
+	LoadTesting      bool
+	Groups           hashset.Set[string]
+	SkipGroups       hashset.Set[string]
+	ManualGroups     hashset.Set[string]
+	Run              *regexp.Regexp
+	NumThreads       optional.Optional[int]
+	Printer          report.Printer
+	LoadPrinter      load_report.Printer
+	Timeout          optional.Optional[int]
+	ConfigFile       string
+	SampleConfigFile string
+	ResultDir        string
 }
 
-func parseFlags() (*JourneyTesterConfig, error) {
+func ParseFlags() (*JourneyTesterConfig, error) {
 	createData := flag.Bool("create", false, "if true, creates test data")
 	deleteData := flag.Bool("delete", false, "if true, deletes test data after running tests")
 	preDeleteData := flag.Bool("pre-delete", false, "if true, deletes test data before running tests; failures don't prevent tests")
@@ -58,57 +58,57 @@ func parseFlags() (*JourneyTesterConfig, error) {
 
 	fc := &JourneyTesterConfig{}
 	if createData != nil {
-		fc.createData = *createData
+		fc.CreateData = *createData
 	}
 	if deleteData != nil {
-		fc.deleteData = *deleteData
+		fc.DeleteData = *deleteData
 	}
 	if preDeleteData != nil {
-		fc.preDeleteData = *preDeleteData
+		fc.PreDeleteData = *preDeleteData
 	}
 	if skipTesting != nil {
-		fc.skipTesting = *skipTesting
+		fc.SkipTesting = *skipTesting
 	}
 	if skipVerify != nil {
-		fc.skipVerify = *skipVerify
+		fc.SkipVerify = *skipVerify
 	}
 	if loadTesting != nil {
-		fc.loadTesting = *loadTesting
+		fc.LoadTesting = *loadTesting
 	}
 	if numThreads != nil {
-		fc.numThreads = optional.Empty[int]()
+		fc.NumThreads = optional.Empty[int]()
 		if *numThreads > 0 {
-			fc.numThreads = optional.OfPtr[int](numThreads)
+			fc.NumThreads = optional.OfPtr[int](numThreads)
 		}
 	}
 	if timeout != nil {
-		fc.timeout = optional.Empty[int]()
+		fc.Timeout = optional.Empty[int]()
 		if *timeout > 0 {
-			fc.timeout = optional.OfPtr[int](timeout)
+			fc.Timeout = optional.OfPtr[int](timeout)
 		}
 	}
 	if groups != nil && len(*groups) > 0 {
-		fc.groups = hashset.SetFromSlice(strings.Split(*groups, ","))
+		fc.Groups = hashset.SetFromSlice(strings.Split(*groups, ","))
 	}
 	if manualGroups != nil && len(*manualGroups) > 0 {
-		fc.manualGroups = hashset.SetFromSlice(strings.Split(*manualGroups, ","))
+		fc.ManualGroups = hashset.SetFromSlice(strings.Split(*manualGroups, ","))
 	}
 	if skipGroups != nil && len(*skipGroups) > 0 {
-		fc.skipGroups = hashset.SetFromSlice(strings.Split(*skipGroups, ","))
+		fc.SkipGroups = hashset.SetFromSlice(strings.Split(*skipGroups, ","))
 	}
 	if configFile != nil {
-		fc.configFile = *configFile
+		fc.ConfigFile = *configFile
 	}
 	if sampleConfigFile != nil {
-		fc.sampleConfigFile = *sampleConfigFile
+		fc.SampleConfigFile = *sampleConfigFile
 	}
 	if resultDir != nil {
-		fc.resultDir = *resultDir
+		fc.ResultDir = *resultDir
 	}
-	fc.printer = report.NewLogPrinter()
-	fc.loadPrinter = load_report.NewMinimalPrinter()
+	fc.Printer = report.NewLogPrinter()
+	fc.LoadPrinter = load_report.NewMinimalPrinter()
 	if *output == "minimal" {
-		fc.printer = report.NewMinimalPrinter()
+		fc.Printer = report.NewMinimalPrinter()
 	}
 
 	if run != nil {
@@ -116,7 +116,7 @@ func parseFlags() (*JourneyTesterConfig, error) {
 		if err != nil {
 			return nil, fmt.Errorf("couldn't compile regex for `-run`: %w", err)
 		}
-		fc.run = re
+		fc.Run = re
 	}
 	return fc, nil
 }

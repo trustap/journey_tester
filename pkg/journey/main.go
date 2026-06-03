@@ -2,7 +2,7 @@
 // Use of this source code is governed by an MIT
 // licence that can be found in the LICENCE file.
 
-package journey_tester
+package journey
 
 import (
 	"context"
@@ -11,55 +11,55 @@ import (
 	"time"
 
 	"4d63.com/optional"
+	jconfig "github.com/trustap/journey_tester/internal/config"
+	"github.com/trustap/journey_tester/internal/load_report"
+	"github.com/trustap/journey_tester/internal/report"
 	"github.com/trustap/journey_tester/pkg/hashset"
-	journey_tester_context "github.com/trustap/journey_tester/pkg/journey_tester/context"
-	"github.com/trustap/journey_tester/pkg/journey_tester/load_report"
-	"github.com/trustap/journey_tester/pkg/journey_tester/report"
 )
 
 func Main(journeys *Journeys) (testResult, error) {
-	fc, err := parseFlags()
+	fc, err := jconfig.ParseFlags()
 	if err != nil {
 		return TestResultFail, fmt.Errorf("couldn't parse flags: %w", err)
 	}
 
-	printer := fc.printer
-	c, err := journey_tester_context.NewContext(
-		fc.configFile,
-		fc.sampleConfigFile,
+	printer := fc.Printer
+	c, err := newContext(
+		fc.ConfigFile,
+		fc.SampleConfigFile,
 		printer,
 	)
 	if err != nil {
 		return TestResultFail, fmt.Errorf("couldn't create new context: %w", err)
 	}
 
-	tester := &journeyTester{printer: printer, loadPrinter: fc.loadPrinter}
+	tester := &journeyTester{printer: printer, loadPrinter: fc.LoadPrinter}
 	r := report.New(printer)
 	lr := &load_report.LoadReporter{}
 
-	if fc.loadTesting {
+	if fc.LoadTesting {
 		var numThreads, timeout int
 		var ok bool
-		if numThreads, ok = fc.numThreads.Get(); !ok {
+		if numThreads, ok = fc.NumThreads.Get(); !ok {
 			return TestResultFail, fmt.Errorf("please specify the 'numThreads' parameter")
 		}
-		if timeout, ok = fc.timeout.Get(); !ok {
+		if timeout, ok = fc.Timeout.Get(); !ok {
 			return TestResultFail, fmt.Errorf("please specify the 'timeout' parameter")
 		}
-		lr = load_report.New(fc.loadPrinter, numThreads, timeout)
+		lr = load_report.New(fc.LoadPrinter, numThreads, timeout)
 	}
 
 	result, err := runPhases(r, lr, c, fc, journeys, tester)
 	if err != nil {
 		return TestResultFail, fmt.Errorf("couldn't run phases: %w", err)
 	}
-	if fc.loadTesting {
-		err = lr.OutputReport(fc.loadPrinter, fc.resultDir)
+	if fc.LoadTesting {
+		err = lr.OutputReport(fc.LoadPrinter, fc.ResultDir)
 		if err != nil {
 			return TestResultFail, fmt.Errorf("couldn't output report: %w", err)
 		}
 	} else {
-		err = r.OutputReport(printer, fc.resultDir)
+		err = r.OutputReport(printer, fc.ResultDir)
 		if err != nil {
 			return TestResultFail, fmt.Errorf("couldn't output report: %w", err)
 		}
@@ -71,7 +71,7 @@ func Main(journeys *Journeys) (testResult, error) {
 type Journeys struct {
 	DataJourneys   *DataJourneys
 	TestJourneys   []*Journey
-	BeforeEachTest []*Step
+	BeforeEachTest []*StepDefn
 }
 
 type DataJourneys struct {
@@ -90,8 +90,8 @@ type DataJourneys struct {
 func runPhases(
 	r *report.Reporter,
 	lr *load_report.LoadReporter,
-	c *journey_tester_context.Context,
-	fc *JourneyTesterConfig,
+	c *Context,
+	fc *jconfig.JourneyTesterConfig,
 	journeys *Journeys,
 	jt *journeyTester,
 ) (testResult, error) {
@@ -100,7 +100,7 @@ func runPhases(
 		return TestResultFail, fmt.Errorf("file(s) does not exist. Provided 'run' parameter is invalid")
 	}
 
-	if len(filteredJourneys) != 1 && fc.loadTesting {
+	if len(filteredJourneys) != 1 && fc.LoadTesting {
 		return TestResultFail, fmt.Errorf("please specify exactly one test to run for load testing")
 	}
 
@@ -114,13 +114,13 @@ func runPhases(
 	}{
 		{
 			name:       "external data pre-deletion",
-			skip:       !fc.preDeleteData,
+			skip:       !fc.PreDeleteData,
 			js:         journeys.DataJourneys.Delete,
 			ignoreFail: true,
 		},
 		{
 			name: "external data creation",
-			skip: !fc.createData,
+			skip: !fc.CreateData,
 			// We use a single thread for data creation to force the
 			// order of execution.
 			//
@@ -131,18 +131,18 @@ func runPhases(
 		},
 		{
 			name: "external data verification",
-			skip: fc.skipVerify,
+			skip: fc.SkipVerify,
 			js:   journeys.DataJourneys.Verify,
 		},
 		{
 			name: "journey tests",
-			skip: fc.skipTesting,
+			skip: fc.SkipTesting,
 			js:   filteredJourneys,
 			main: true,
 		},
 		{
 			name: "external data deletion",
-			skip: !fc.deleteData,
+			skip: !fc.DeleteData,
 			js:   journeys.DataJourneys.Delete,
 		},
 	}
@@ -157,7 +157,7 @@ func runPhases(
 			jls, err := jt.runJourneysInSequence(
 				c,
 				true,
-				[]*Step{},
+				[]*StepDefn{},
 				journeys.DataJourneys.Load,
 			)
 			if err != nil {
@@ -169,15 +169,15 @@ func runPhases(
 				return TestResultFail, nil
 			}
 
-			if fc.loadTesting {
-				if fc.numThreads == nil {
+			if fc.LoadTesting {
+				if fc.NumThreads == nil {
 					return TestResultFail, fmt.Errorf("please specify the 'numThreads' parameter")
 				}
-				if fc.timeout == nil {
+				if fc.Timeout == nil {
 					return TestResultFail, fmt.Errorf("please specify the 'timeout' parameter")
 				}
 
-				timeout, numParallelActiveUsers := fc.timeout, fc.numThreads
+				timeout, numParallelActiveUsers := fc.Timeout, fc.NumThreads
 				jls, jq, errs := jt.runJourneyInParallel(
 					c,
 					journeys.BeforeEachTest,
@@ -191,7 +191,7 @@ func runPhases(
 				lr.AddJourneyLogs(jls)
 				lr.AddJourneysQuantity(jq)
 			} else {
-				jls, errs := jt.runJourneys(c, journeys.BeforeEachTest, fc.numThreads, phase.js)
+				jls, errs := jt.runJourneys(c, journeys.BeforeEachTest, fc.NumThreads, phase.js)
 				if len(errs) > 0 {
 					return TestResultFail, fmt.Errorf("couldn't run journeys: %v", errs)
 				}
@@ -202,12 +202,12 @@ func runPhases(
 				}
 			}
 		} else {
-			numThreads := fc.numThreads
+			numThreads := fc.NumThreads
 			if n, ok := phase.numThreads.Get(); ok {
 				numThreads = optional.Of(n)
 			}
 
-			jls, errs := jt.runJourneys(c, []*Step{}, numThreads, phase.js)
+			jls, errs := jt.runJourneys(c, []*StepDefn{}, numThreads, phase.js)
 			if len(errs) > 0 {
 				return TestResultFail, fmt.Errorf("couldn't run journeys: %v", errs)
 			}
@@ -218,7 +218,7 @@ func runPhases(
 					return TestResultFail, nil
 				}
 
-				fc.printer.PrintMsg("failures in this phase were ignored")
+				fc.Printer.PrintMsg("failures in this phase were ignored")
 			} else {
 				r.AddJourneyLogs(jls)
 			}
@@ -250,8 +250,8 @@ type journeyTester struct {
 }
 
 func (jt *journeyTester) runJourneys(
-	c *journey_tester_context.Context,
-	setupSteps []*Step,
+	c *Context,
+	setupSteps []*StepDefn,
 	numThreads optional.Optional[int],
 	js []*Journey,
 ) ([]*report.JourneyLog, []error) {
@@ -279,9 +279,9 @@ func (jt *journeyTester) runJourneys(
 }
 
 func (jt *journeyTester) runJourneysInSequence(
-	ctx *journey_tester_context.Context,
+	ctx *Context,
 	reuseContext bool,
-	setupSteps []*Step,
+	setupSteps []*StepDefn,
 	js []*Journey,
 ) ([]*report.JourneyLog, error) {
 	jls := []*report.JourneyLog{}
@@ -303,9 +303,9 @@ func (jt *journeyTester) runJourneysInSequence(
 }
 
 func (jt *journeyTester) runJourneysInParallel(
-	ctx *journey_tester_context.Context,
+	ctx *Context,
 	optionalNumThreads optional.Optional[int],
-	setupSteps []*Step,
+	setupSteps []*StepDefn,
 	js []*Journey,
 ) ([]*report.JourneyLog, []error) {
 	var jls []*report.JourneyLog
@@ -356,22 +356,22 @@ func (jt *journeyTester) runJourneysInParallel(
 	return jls, errors
 }
 
-func filterJourneys(js []*Journey, config *JourneyTesterConfig) []*Journey {
+func filterJourneys(js []*Journey, config *jconfig.JourneyTesterConfig) []*Journey {
 	filteredJourneys := make([]*Journey, 0, len(js))
 
 	for _, testJourney := range js {
 		testJourneyGroups := hashset.SetFromSlice(testJourney.Groups)
 
-		isOutsideGroups := len(config.groups) > 0 && !config.groups.HasAny(testJourneyGroups)
-		if isOutsideGroups || config.skipGroups.HasAny(testJourneyGroups) {
+		isOutsideGroups := len(config.Groups) > 0 && !config.Groups.HasAny(testJourneyGroups)
+		if isOutsideGroups || config.SkipGroups.HasAny(testJourneyGroups) {
 			continue
 		}
 
-		if config.run != nil && !config.run.MatchString(testJourney.FilePath) {
+		if config.Run != nil && !config.Run.MatchString(testJourney.FilePath) {
 			continue
 		}
 
-		if testJourneyGroups.Has("manual") && !config.manualGroups.HasAny(testJourneyGroups) {
+		if testJourneyGroups.Has("manual") && !config.ManualGroups.HasAny(testJourneyGroups) {
 			continue
 		}
 
@@ -389,8 +389,8 @@ func filterJourneys(js []*Journey, config *JourneyTesterConfig) []*Journey {
 // and no logs/errors will be generated for cancelled
 // journeys.
 func (jt *journeyTester) runJourneyInParallel(
-	ctx *journey_tester_context.Context,
-	setupSteps []*Step,
+	ctx *Context,
+	setupSteps []*StepDefn,
 	journey *Journey,
 	numParallelActiveUsers int,
 	timeout int,
