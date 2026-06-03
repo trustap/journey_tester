@@ -20,6 +20,7 @@ import (
 
 	"4d63.com/optional"
 	"github.com/gofrs/uuid"
+	"github.com/trustap/journey_tester/internal/state"
 )
 
 type Step interface {
@@ -28,18 +29,13 @@ type Step interface {
 	Extract(c *Context, parsedResponse *ParsedResponse) error
 }
 
-type APICall struct {
-	Request  optional.Optional[string]
-	Response optional.Optional[string]
-}
-
 type ParsedResponse struct {
 	JSONBody      *map[string]any
 	ArrayJSONBody *[]any
 	RawBody       []byte
 }
 
-func callAPI(client *http.Client, c *Context, step Step) (*APICall, error) {
+func callAPI(client *http.Client, c *Context, step Step) (*state.APICall, error) {
 	resp, call, err := makeRequest(client, c, step)
 	if err != nil {
 		return call, fmt.Errorf("error making request to api: %w", err)
@@ -57,9 +53,9 @@ func callAPI(client *http.Client, c *Context, step Step) (*APICall, error) {
 	return call, nil
 }
 
-func makeRequest(client *http.Client, c *Context, step Step) (*http.Response, *APICall, error) {
+func makeRequest(client *http.Client, c *Context, step Step) (*http.Response, *state.APICall, error) {
 	var res *http.Response
-	call := &APICall{}
+	call := &state.APICall{}
 
 	req, err := step.NewRequest(c)
 	if err != nil {

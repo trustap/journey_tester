@@ -15,6 +15,7 @@ import (
 	"4d63.com/optional"
 	"github.com/trustap/journey_tester/internal/load_report"
 	"github.com/trustap/journey_tester/internal/report"
+	"github.com/trustap/journey_tester/internal/state"
 )
 
 func New(desc string, groups ...string) *Journey {
@@ -119,7 +120,7 @@ func runJourney(p report.Printer, setupSteps []*StepDefn, c *Context, j *Journey
 			if journeyFailed && !step.IsCleanUpStep {
 				jl.LogSkippedStep(step.Desc)
 			} else {
-				var apiCall *APICall
+				var apiCall *state.APICall
 				var err error
 
 				started := time.Now()
@@ -163,7 +164,7 @@ func callAPIUntilCallSucceeds(
 	c *Context,
 	step Step,
 	timeout time.Duration,
-) (*APICall, error) {
+) (*state.APICall, error) {
 	p.PrintStepMsg("pre-step: polling until call succeeds")
 
 	end := time.Now().Add(timeout)
@@ -188,9 +189,9 @@ func loadCallAPIUntilCallSucceeds(
 	c *Context,
 	step Step,
 	timeout time.Duration,
-) (*APICall, error) {
+) (*state.APICall, error) {
 	end := time.Now().Add(timeout)
-	var apiCall *APICall
+	var apiCall *state.APICall
 	var err error
 	for time.Now().Before(end) {
 		time.Sleep(time.Second)
@@ -229,7 +230,7 @@ func getTimeout(timeout string, c *Context) (to time.Duration, err error) {
 	return to, err
 }
 
-func toReporterCall(apiCall *APICall) *report.APICall {
+func toReporterCall(apiCall *state.APICall) *report.APICall {
 	var call *report.APICall
 	if apiCall != nil {
 		call = &report.APICall{
@@ -240,7 +241,7 @@ func toReporterCall(apiCall *APICall) *report.APICall {
 	return call
 }
 
-func toLoadReporterCall(apiCall *APICall) *load_report.APICall {
+func toLoadReporterCall(apiCall *state.APICall) *load_report.APICall {
 	call := &load_report.APICall{
 		Request:  apiCall.Request,
 		Response: apiCall.Response,
@@ -304,7 +305,7 @@ func runSteps(
 			}
 
 			if step.PollTimeoutConf.IsPresent() {
-				var apiCall *APICall
+				var apiCall *state.APICall
 				var err error
 				to, err := getTimeout(step.PollTimeoutConf.ElseZero(), c)
 				if err != nil {
