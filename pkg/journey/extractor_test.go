@@ -2,12 +2,12 @@
 // Use of this source code is governed by an MIT
 // licence that can be found in the LICENCE file.
 
-package journey_tester_test
+package journey_test
 
 import (
 	"testing"
 
-	"github.com/trustap/journey_tester/pkg/journey_tester"
+	"github.com/trustap/journey_tester/pkg/journey"
 )
 
 func TestGetMapStringValue(t *testing.T) {
@@ -16,7 +16,7 @@ func TestGetMapStringValue(t *testing.T) {
 		"id": "dave",
 	}
 	expected := "dave"
-	actual, err := journey_tester.GetStringValueAtPath(p, d)
+	actual, err := journey.GetStringValueAtPath(p, d)
 	if err != nil {
 		t.Errorf("error extracting value: %v", err)
 	}
@@ -33,7 +33,7 @@ func TestGetSliceIndexValue(t *testing.T) {
 		"bar",
 	}
 	expected := "dave"
-	actual, err := journey_tester.GetStringValueAtPath(p, d)
+	actual, err := journey.GetStringValueAtPath(p, d)
 	if err != nil {
 		t.Errorf("error extracting value: %v", err)
 	}
@@ -50,7 +50,7 @@ func TestGetNestedValue(t *testing.T) {
 		},
 	}
 	expected := "dave"
-	actual, err := journey_tester.GetStringValueAtPath(p, d)
+	actual, err := journey.GetStringValueAtPath(p, d)
 	if err != nil {
 		t.Errorf("error extracting value: %v", err)
 	}
@@ -63,7 +63,7 @@ func TestGetStringValue(t *testing.T) {
 	var p []string
 	d := "dave"
 	expected := "dave"
-	actual, err := journey_tester.GetStringValueAtPath(p, d)
+	actual, err := journey.GetStringValueAtPath(p, d)
 	if err != nil {
 		t.Errorf("error extracting value: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestGetIntValue(t *testing.T) {
 	var p []string
 	d := 4
 	expected := "4"
-	actual, err := journey_tester.GetStringValueAtPath(p, d)
+	actual, err := journey.GetStringValueAtPath(p, d)
 	if err != nil {
 		t.Errorf("error extracting value: %v", err)
 	}
@@ -89,7 +89,7 @@ func TestGetFloatValue(t *testing.T) {
 	var p []string
 	d := 4.2
 	expected := "4.200000"
-	actual, err := journey_tester.GetStringValueAtPath(p, d)
+	actual, err := journey.GetStringValueAtPath(p, d)
 	if err != nil {
 		t.Errorf("error extracting value: %v", err)
 	}
@@ -108,7 +108,7 @@ func TestNestedMixedTypes(t *testing.T) {
 		},
 	}
 	expected := "dave"
-	actual, err := journey_tester.GetStringValueAtPath(p, d)
+	actual, err := journey.GetStringValueAtPath(p, d)
 	if err != nil {
 		t.Errorf("error extracting value: %v", err)
 	}

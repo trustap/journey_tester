@@ -95,10 +95,10 @@ type config struct {
 
 const (
 	journeyTesterModule       = "github.com/trustap/journey_tester"
-	journeyDefnSignature      = "^func [^(]*() \\*journey_tester.Journey {$"
+	journeyDefnSignature      = "^func [^(]*() \\*journey.Journey {$"
 	dataJourneysDefnSignature = "^var DataJourneys = "
 	beforeEachTestSignature   = "^var BeforeEachTest = "
-	funcNamePat               = "func %() *journey_tester.Journey {"
+	funcNamePat               = "func %() *journey.Journey {"
 )
 
 func run(config *config, args []string) (int, error) {
@@ -449,39 +449,39 @@ import (
 	"fmt"
 	"os"
 
-	"` + journeyTesterModule + `/pkg/journey_tester"
+	"` + journeyTesterModule + `/pkg/journey"
 	{{.Imports}}
 )
 
 func main() {
-	result, err := journey_tester.Main(journeys)
+	result, err := journey.Main(journeys)
 	if err != nil {
 		fmt.Printf("%v\n", err)
 		os.Exit(2)
-	} else if result == journey_tester.TestResultFail {
+	} else if result == journey.TestResultFail {
 		os.Exit(1)
 	}
 }
 
-var journeys = &journey_tester.Journeys{
-	DataJourneys: concatDataJourneys([]*journey_tester.DataJourneys{
+var journeys = &journey.Journeys{
+	DataJourneys: concatDataJourneys([]*journey.DataJourneys{
 		{{.DataJourneyCalls}}
 	}),
 
-	TestJourneys: []*journey_tester.Journey{
+	TestJourneys: []*journey.Journey{
 		{{.JourneyCalls}}
 	},
 
-	BeforeEachTest: concatBeforeEachTestSteps([][]*journey_tester.StepDefn{
+	BeforeEachTest: concatBeforeEachTestSteps([][]*journey.StepDefn{
 		{{.BeforeEachTestCalls}}
 	}),
 }
 
-func concatDataJourneys(djs []*journey_tester.DataJourneys) *journey_tester.DataJourneys {
-	create := []*journey_tester.Journey{}
-	verify := []*journey_tester.Journey{}
-	load := []*journey_tester.Journey{}
-	del := []*journey_tester.Journey{}
+func concatDataJourneys(djs []*journey.DataJourneys) *journey.DataJourneys {
+	create := []*journey.Journey{}
+	verify := []*journey.Journey{}
+	load := []*journey.Journey{}
+	del := []*journey.Journey{}
 
 	for _, dj := range djs {
 		create = append(create, dj.Create...)
@@ -490,7 +490,7 @@ func concatDataJourneys(djs []*journey_tester.DataJourneys) *journey_tester.Data
 		del = append(del, dj.Delete...)
 	}
 
-	return &journey_tester.DataJourneys{
+	return &journey.DataJourneys{
 		Create: create,
 		Verify: verify,
 		Load:   load,
@@ -498,8 +498,8 @@ func concatDataJourneys(djs []*journey_tester.DataJourneys) *journey_tester.Data
 	}
 }
 
-func concatBeforeEachTestSteps(stepSlices [][]*journey_tester.StepDefn) []*journey_tester.StepDefn {
-	result := []*journey_tester.StepDefn{}
+func concatBeforeEachTestSteps(stepSlices [][]*journey.StepDefn) []*journey.StepDefn {
+	result := []*journey.StepDefn{}
 	for _, steps := range stepSlices {
 		result = append(result, steps...)
 	}

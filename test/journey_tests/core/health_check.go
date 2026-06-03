@@ -5,25 +5,25 @@
 package tests
 
 import (
-	"github.com/trustap/journey_tester/pkg/journey_tester"
+	"github.com/trustap/journey_tester/pkg/journey"
 )
 
-func HealthCheck() *journey_tester.Journey {
-	j := journey_tester.New("Health check")
+func HealthCheck() *journey.Journey {
+	j := journey.New("Health check")
 
 	j.AddStep("Server responds to heartbeat", CheckHealth())
 
 	return j
 }
 
-func CheckHealth() journey_tester.StepFunc {
-	return func(c *journey_tester.Context) journey_tester.Step {
-		return journey_tester.StrictStepConfig{
-			Req: journey_tester.Req{
+func CheckHealth() journey.StepFunc {
+	return func(c *journey.Context) journey.Step {
+		return journey.StrictStepConfig{
+			Req: journey.Req{
 				URL:    c.Conf.Get("api.host") + "/heartbeat",
 				Method: "GET",
 			},
-			Resp: journey_tester.StrictResp{
+			Resp: journey.StrictResp{
 				Status: 204,
 			},
 		}
