@@ -85,7 +85,7 @@ type StrictResp struct {
 	// `Body` is the expected data, by field and value.
 	Body      any
 	RespFuncs []RespFunc
-	// Setting `AllowExtraProperties` to `false` effectively turns off
+	// Setting `AllowExtraProperties` to `true` effectively turns off
 	// strict response checking. It should only be used when checking
 	// responses from external services like Stripe, since the payload
 	// itself doesn't need to be tested, only certain fields.
